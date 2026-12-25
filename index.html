@@ -62,7 +62,7 @@ footer{background:#0c2038;color:#dce8f5;margin-top:35px;padding:32px 18px}.footi
 <div class="field"><label>Nama penulis</label><input id="author" value="Redaksi Info Sukabumi Raya" required></div>
 <div class="field full"><label>Ringkasan</label><textarea id="summary" required placeholder="Ringkasan singkat berita"></textarea></div>
 <div class="field full"><label>Isi berita</label><textarea id="body" required placeholder="Tulis isi berita lengkap"></textarea></div>
-<div class="field full"><label>URL foto (opsional)</label><input id="photo" type="url" placeholder="https://..."></div>
+<div class="field full"><label>Upload foto</label><input id="photoFile" type="file" accept="image/*" onchange="previewPhoto(this)"><img id="photoPreview" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-top:8px"><input id="photo" type="hidden"></div>
 <div class="field full"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="isMain" type="checkbox" style="width:auto;padding:0;margin:0"> Jadikan berita utama (headline)</label></div>
 </div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn primary" type="submit">Simpan berita</button><button class="btn light" type="button" onclick="resetForm()">Bersihkan</button></div></form><div class="adminlist"><h3>Kelola berita</h3><div id="adminList"></div></div><button class="btn light" style="margin-top:12px" onclick="logout()">Keluar admin</button></div>
 </div></div>
