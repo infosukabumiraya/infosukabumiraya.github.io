@@ -149,5 +149,90 @@ if(new URLSearchParams(location.search).get("admin")==="1")document.getElementBy
 sb.auth.onAuthStateChange((event,session)=>{if(!session&&logged)showAdmin(false)});
 render();loadNews();
 function previewPhoto(input){let f=input.files&&input.files[0];if(!f)return;let url=URL.createObjectURL(f);let img=new Image();img.onload=function(){let s=Math.min(1,1280/Math.max(img.width,img.height));let c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);let x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);let data=c.toDataURL("image/jpeg",0.82);document.getElementById("photo").value=data;let p=document.getElementById("photoPreview");p.src=data;p.style.display="block";URL.revokeObjectURL(url)};img.src=url}
+let photoBlob=null;
+function previewPhoto(input){
+  let f=input.files&&input.files[0];
+  if(!f)return;
+  let url=URL.createObjectURL(f);
+  let img=new Image();
+  img.onload=function(){
+    let s=Math.min(1,1280/Math.max(img.width,img.height));
+    let c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);
+    c.height=Math.round(img.height*s);
+    let x=c.getContext("2d");
+    x.fillStyle="#fff";
+    x.fillRect(0,0,c.width,c.height);
+    x.drawImage(img,0,0,c.width,c.height);
+    let p=document.getElementById("photoPreview");
+    p.src=c.toDataURL("image/jpeg",0.82);
+    p.style.display="block";
+    c.toBlob(function(b){photoBlob=b},"image/jpeg",0.82);
+    URL.revokeObjectURL(url);
+  };
+  img.src=url;
+}
+async function uploadPhoto(){
+  if(!photoBlob)return document.getElementById("photo").value||null;
+  let path=Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+  let up=await sb.storage.from("foto-berita").upload(path,photoBlob,{contentType:"image/jpeg"});
+  if(up.error)throw up.error;
+  return sb.storage.from("foto-berita").getPublicUrl(path).data.publicUrl;
+}
+async function saveNews(e){
+  e.preventDefault();
+  if(!await requireSession())return;
+  let btn=e.target.querySelector('button[type="submit"]');
+  let id=document.getElementById("editId").value;
+  btn.disabled=true;
+  try{
+    let imageUrl=await uploadPhoto();
+    let item={title:document.getElementById("title").value,category:document.getElementById("category").value,author:document.getElementById("author").value,summary:document.getElementById("summary").value,content:document.getElementById("body").value,image_url:imageUrl,is_main:document.getElementById("isMain").checked};
+    let res;
+    if(id){
+      let old=byId(id);
+      res=await sb.from("articles").update(item).eq("id",old?old.id:id).select();
+    }else{
+      res=await sb.from("articles").insert(item).select();
+    }
+    if(res.error)throw res.error;
+    if(!res.data||!res.data.length){alert("Berita tidak tersimpan. Periksa izin (RLS policy) tabel articles di Supabase.");return}
+    if(item.is_main){await sb.from("articles").update({is_main:false}).neq("id",res.data[0].id)}
+    resetForm();
+    await loadNews();
+    alert("Berita tersimpan di database.");
+  }catch(err){
+    console.error(err);
+    alert("Gagal menyimpan berita: "+(err.message||err));
+  }finally{
+    btn.disabled=false;
+  }
+}
+function resetForm(){
+  document.getElementById("newsForm").reset();
+  document.getElementById("editId").value="";
+  document.getElementById("photo").value="";
+  document.getElementById("author").value="Redaksi Info Sukabumi Raya";
+  photoBlob=null;
+  let p=document.getElementById("photoPreview");
+  p.removeAttribute("src");
+  p.style.display="none";
+}
+function editNews(id){
+  let n=byId(id);
+  if(!n)return;
+  document.getElementById("editId").value=n.id;
+  document.getElementById("title").value=n.title||"";
+  document.getElementById("category").value=n.category||"Sukabumi";
+  document.getElementById("author").value=n.author||"";
+  document.getElementById("summary").value=n.summary||"";
+  document.getElementById("body").value=n.content||"";
+  document.getElementById("photo").value=n.image_url||"";
+  document.getElementById("isMain").checked=n.is_main===true;
+  photoBlob=null;
+  let p=document.getElementById("photoPreview");
+  if(n.image_url){p.src=n.image_url;p.style.display="block"}else{p.removeAttribute("src");p.style.display="none"}
+  document.querySelector("#newsForm").scrollIntoView({behavior:"smooth"});
+}
 </script>
 </body></html>
